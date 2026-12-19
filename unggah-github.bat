@@ -9,6 +9,13 @@ git remote get-url origin >nul 2>&1 || git remote add origin https://github.com/
 git add -A
 git commit -m "Perbarui YTM Zero" || echo (tidak ada perubahan baru untuk di-commit)
 echo Jendela login GitHub akan terbuka di browser pada unggahan pertama.
-git push -u origin main || ( echo Gagal mengunggah. Pastikan repositori zeroduckgg/ytm-zero sudah dibuat di github.com. & pause & exit /b 1 )
+git push -u origin main && goto :selesai
+echo.
+echo Repositori di GitHub berisi berkas yang belum ada di komputer ini. Menggabungkan dulu...
+git fetch origin || ( echo Gagal mengambil data dari GitHub. Cek koneksi dan nama repositori zeroduckgg/ytm-zero. & pause & exit /b 1 )
+rem Bila ada berkas yang sama, isi dari komputer ini yang dipakai.
+git merge origin/main --allow-unrelated-histories -X ours -m "Gabungkan dengan isi awal repositori" || ( echo Penggabungan gagal. Kirim pesan di atas. & pause & exit /b 1 )
+git push -u origin main || ( echo Masih gagal mengunggah. Kirim pesan di atas. & pause & exit /b 1 )
+:selesai
 echo Selesai: https://github.com/zeroduckgg/ytm-zero
 pause
