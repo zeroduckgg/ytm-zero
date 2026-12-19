@@ -1,0 +1,11 @@
+[package]
+name = "ytm-download"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ytm-core.workspace = true
+tokio.workspace = true
+ytm-player = { path = "../player" }
+ureq = "3"
+lofty = "0.26"

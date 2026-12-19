@@ -1,0 +1,7 @@
+[package]
+name = "ytm-bridge"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+jni = "0.21"
