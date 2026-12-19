@@ -1,6 +1,8 @@
 # YTM Zero v0.2.1
 
 ## New
+- **Video / cover search**: a new "Video / cover" option next to "Lagu" in search finds cover versions,
+  live performances and music videos uploaded by other people, which the song search does not include.
 - **Start radio**: open the three-dot menu on any song and choose "Start radio" to play that song
   followed by similar tracks.
 - **Resume where you left off**: after restarting the app, the last track continues from the minute
@@ -17,6 +19,10 @@
 - "Play all" and "Shuffle" are now floating buttons at the bottom right instead of a bar at the top
   of the list, on favorites, playlists, albums, and artist pages.
 - Home shelves now use the full screen width.
+- Fixed list covers sometimes missing: starting a song cleared the whole image cache, including
+  the thumbnails of the list that was still loading.
+- Fixed song covers disappearing from lists: starting a track wiped the shared cover cache while the
+  list thumbnails were still being saved. The playing track now uses its own cache folder.
 
 ## Notes
 - Android: the app version code was raised to 2 so the APK can be installed over v0.2.0.

@@ -313,6 +313,7 @@ export component App inherits Window {
     in property <bool> shuffle-on;
     in property <string> repeat-label: "mati";
     in-out property <int> kind;
+    in-out property <bool> video;
     in-out property <bool> offline;
     in-out property <bool> hq: true;
     in-out property <bool> settings-open;
@@ -479,16 +480,21 @@ export component App inherits Window {
                     spacing: 4px;
                     IconBtn { kind: "left"; size: 46px; tapped => { root.view(11); } }
                     SearchBox {
-                        hint: "Cari " + ["lagu", "album", "artis", "playlist"][root.kind];
+                        hint: root.kind == 0 && root.video ? "Cari video / cover" : "Cari " + ["lagu", "album", "artis", "playlist"][root.kind];
                         text <=> root.qtext;
                         edited(text) => { root.typed(text); }
                         accepted(text) => { root.search(text); }
                     }
                 }
-                HorizontalLayout {
-                    spacing: 8px;
-                    for name[i] in ["Lagu", "Album", "Artis", "Playlist"]: Chip { label: name; active: root.kind == i; tapped => { root.kind = i; } }
-                    Rectangle { horizontal-stretch: 1; }
+                Flickable {
+                    height: 40px;
+                    content-width: kinds.preferred-width;
+                    kinds := HorizontalLayout {
+                        spacing: 8px;
+                        Chip { label: "Lagu"; active: root.kind == 0 && !root.video; tapped => { root.kind = 0; root.video = false; } }
+                        Chip { label: "Video / cover"; active: root.kind == 0 && root.video; tapped => { root.kind = 0; root.video = true; } }
+                        for name[i] in ["Album", "Artis", "Playlist"]: Chip { label: name; active: root.kind == i + 1; tapped => { root.kind = i + 1; root.video = false; } }
+                    }
                 }
                 for s in root.suggestions: Rectangle {
                     height: 44px;

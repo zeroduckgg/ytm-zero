@@ -169,6 +169,24 @@ impl MusicSource for RustyPipeSource {
             .collect())
     }
 
+    async fn search_videos(&self, query: &str) -> Result<Vec<Track>> {
+        let q = self.client.query();
+        let mut found = q.music_search_videos(query).await.map_err(err)?;
+        // Halaman tambahan bersifat opsional; halaman pertama tetap dipakai bila gagal.
+        let _ = found.items.extend_limit(&q, 60).await;
+        Ok(found
+            .items
+            .items
+            .into_iter()
+            .map(|t| Track {
+                id: t.id,
+                title: t.name,
+                artist: t.artists.into_iter().map(|a| a.name).collect::<Vec<_>>().join(", "),
+                duration_secs: t.duration,
+            })
+            .collect())
+    }
+
     async fn suggestions(&self, query: &str) -> Result<Vec<String>> {
         let found = self.client.query().music_search_suggestion(query).await.map_err(err)?;
         Ok(found.terms)

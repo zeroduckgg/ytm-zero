@@ -131,6 +131,7 @@ pub fn run_with<T>(data_dir: &Path, hook: impl FnOnce(&App) -> T) -> Result<(), 
             }
         }
         let kind = weak.upgrade().map_or(0, |a| a.get_kind());
+        let video = weak.upgrade().is_some_and(|a| a.get_video());
         let cols = local.borrow().cols.clone();
         let (src, weak, list, seq) = (src.clone(), weak.clone(), list.clone(), searching.clone());
         handle.spawn(async move {
@@ -150,7 +151,7 @@ pub fn run_with<T>(data_dir: &Path, hook: impl FnOnce(&App) -> T) -> Result<(), 
                 }
                 return;
             }
-            let found = src.search_tracks(&text).await;
+            let found = if video { src.search_videos(&text).await } else { src.search_tracks(&text).await };
             if seq.load(SeqCst) != id {
                 return;
             }
@@ -214,7 +215,7 @@ pub fn run_with<T>(data_dir: &Path, hook: impl FnOnce(&App) -> T) -> Result<(), 
                 app.set_cover(slint::Image::load_from_path(&ytm_download::cover(&s.dir, &track.id)).unwrap_or_default());
                 if app.get_cover().size().width == 0 && !app.get_offline() {
                     // Cover lagu yang belum diunduh; hanya satu berkas, jadi ukurannya tetap kecil.
-                    let (weak, seq, dir, tid) = (weak.clone(), loading.clone(), s.dir.join("cache"), track.id.clone());
+                    let (weak, seq, dir, tid) = (weak.clone(), loading.clone(), s.dir.join("cache").join("now"), track.id.clone());
                     handle.spawn_blocking(move || {
                         let url = format!("https://i.ytimg.com/vi/{tid}/mqdefault.jpg");
                         let Ok(bytes) = ureq::get(url).call().and_then(|mut r| r.body_mut().read_to_vec()) else {

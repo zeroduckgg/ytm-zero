@@ -25,6 +25,8 @@ pub struct Track {
 #[async_trait]
 pub trait MusicSource: Send + Sync {
     async fn search_tracks(&self, query: &str) -> Result<Vec<Track>>;
+    /// Video musik, cover, dan penampilan langsung (tidak ada di pencarian "lagu").
+    async fn search_videos(&self, query: &str) -> Result<Vec<Track>>;
     async fn suggestions(&self, query: &str) -> Result<Vec<String>>;
     async fn search_collections(&self, kind: Kind, query: &str) -> Result<Vec<Collection>>;
     async fn collection_tracks(&self, collection: &Collection) -> Result<Vec<Track>>;
