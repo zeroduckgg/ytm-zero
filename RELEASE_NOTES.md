@@ -1,4 +1,4 @@
-# YTM Zero v0.2.1
+# YTM Zero v0.2.2
 
 ## New
 - **Video / cover search**: a new "Video / cover" option next to "Lagu" in search finds cover versions,
