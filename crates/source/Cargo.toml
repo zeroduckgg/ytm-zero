@@ -1,0 +1,17 @@
+[package]
+name = "ytm-source"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde_json = "1"
+ureq = "3"
+tokio = { workspace = true, features = ["process", "time"] }
+ytm-core.workspace = true
+async-trait.workspace = true
+rustypipe = { version = "0.11.4", default-features = false, features = ["rustls-tls-webpki-roots"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+ytm-bridge = { path = "../bridge" }
+# Tidak ada binding bawaan untuk Android, jadi dibuat saat build.
+rquickjs-sys = { version = "0.9", features = ["bindgen"] }

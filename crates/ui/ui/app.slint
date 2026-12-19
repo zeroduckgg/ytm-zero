@@ -1,0 +1,753 @@
+import { LineEdit, Switch, ListView, ScrollView, Palette } from "std-widgets.slint";
+
+export struct Row { title: string, detail: string, fav: bool, thumb: image }
+
+global Theme {
+    in-out property <bool> light: false;
+    out property <color> bg: light ? #ffffff : #0f0f0f;
+    out property <color> surface: light ? #eeeeee : #212121;
+    out property <color> text: light ? #0f0f0f : #ffffff;
+    out property <color> muted: light ? #606060 : #aaaaaa;
+    out property <color> accent: #ff0033;
+}
+
+component Chip inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    callback tapped();
+    height: 34px;
+    border-radius: 17px;
+    background: active ? Theme.text : Theme.surface;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        Text { text: root.label; color: root.active ? Theme.bg : Theme.text; vertical-alignment: center; font-size: 13px; }
+    }
+    TouchArea { clicked => { root.tapped(); } }
+}
+
+component Icon inherits Rectangle {
+    in property <string> kind;
+    in property <color> tint: Theme.text;
+    in property <bool> filled;
+    in property <length> size: 24px;
+    width: root.size;
+    height: root.size;
+    Path {
+        x: 0;
+        y: 0;
+        width: root.size;
+        height: root.size;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.tint;
+        stroke-width: 1.8px;
+        fill: (root.filled || root.kind == "play" || root.kind == "pause" || root.kind == "next" || root.kind == "prev" || root.kind == "more") ? root.tint : transparent;
+        commands: root.kind == "home" ? "M3 11 L12 3 L21 11 V21 H15 V14 H9 V21 H3 Z"
+            : root.kind == "explore" ? "M12 2 A10 10 0 1 1 11.99 2 Z M16.5 7.5 L14 14 L7.5 16.5 L10 10 Z"
+            : root.kind == "library" ? "M4 6 H20 M4 12 H20 M4 18 H13"
+            : root.kind == "download" ? "M12 4 V15 M7 11 L12 16 L17 11 M5 20 H19"
+            : root.kind == "search" ? "M10.5 4 A6.5 6.5 0 1 1 10.49 4 Z M15.5 15.5 L21 21"
+            : root.kind == "shuffle" ? "M3 7 H7 C13 7 11 17 17 17 H21 M18 14 L21 17 L18 20 M3 17 H7 C9 17 9.8 15.5 10.6 14 M13.4 10 C14.2 8.5 15 7 17 7 H21 M18 4 L21 7 L18 10"
+            : root.kind == "play" ? "M7 4 L20 12 L7 20 Z"
+            : root.kind == "pause" ? "M6 4 H10 V20 H6 Z M14 4 H18 V20 H14 Z"
+            : root.kind == "next" ? "M5 5 L16 12 L5 19 Z M18 5 H20.5 V19 H18 Z"
+            : root.kind == "prev" ? "M19 5 L8 12 L19 19 Z M6 5 H3.5 V19 H6 Z"
+            : root.kind == "down" ? "M6 9 L12 15 L18 9"
+            : root.kind == "left" ? "M15 5 L8 12 L15 19"
+            : root.kind == "close" ? "M6 6 L18 18 M18 6 L6 18"
+            : root.kind == "more" ? "M12 3.5 A2 2 0 1 1 11.99 3.5 Z M12 10 A2 2 0 1 1 11.99 10 Z M12 16.5 A2 2 0 1 1 11.99 16.5 Z"
+            : root.kind == "note" ? "M9 18 V6 L19 4 V16 M9 18 A3 3 0 1 1 8.99 18 Z M19 16 A3 3 0 1 1 18.99 16 Z"
+            : root.kind == "heart" ? "M12 20.5 C4.5 14.5 3 10.5 3 8 A4.5 4.5 0 0 1 12 6.5 A4.5 4.5 0 0 1 21 8 C21 10.5 19.5 14.5 12 20.5 Z"
+            : root.kind == "history" ? "M12 3 A9 9 0 1 1 11.99 3 Z M12 7 V12 L15.5 14"
+            : "M4 8 H9 M15 8 H20 M9 8 A3 3 0 1 0 15 8 A3 3 0 1 0 9 8 M4 16 H5 M11 16 H20 M5 16 A3 3 0 1 0 11 16 A3 3 0 1 0 5 16";
+    }
+}
+
+component IconBtn inherits Rectangle {
+    in property <string> kind;
+    in property <length> size: 44px;
+    in property <bool> filled;
+    callback tapped();
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: root.filled ? Theme.text : transparent;
+    Icon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        size: root.size * 0.5;
+        kind: root.kind;
+        tint: root.filled ? Theme.bg : Theme.text;
+    }
+    TouchArea { clicked => { root.tapped(); } }
+}
+
+component IconTap inherits Rectangle {
+    in property <string> kind;
+    callback tapped();
+    width: 44px;
+    height: 44px;
+    Icon { x: 10px; y: 10px; kind: root.kind; }
+    TouchArea { clicked => { root.tapped(); } }
+}
+
+component SearchBox inherits Rectangle {
+    in-out property <string> text;
+    in property <string> hint;
+    callback edited(string);
+    callback accepted(string);
+    height: 46px;
+    border-radius: 23px;
+    background: Theme.surface;
+    TouchArea { clicked => { input.focus(); } }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 6px;
+        spacing: 10px;
+        Rectangle {
+            width: 24px;
+            Icon { x: 0; y: 11px; kind: "search"; tint: Theme.muted; }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            Text { x: 0; width: parent.width; height: parent.height; visible: root.text == ""; text: root.hint; color: Theme.muted; font-size: 15px; vertical-alignment: center; }
+            input := TextInput {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                text <=> root.text;
+                color: Theme.text;
+                font-size: 15px;
+                vertical-alignment: center;
+                edited => { root.edited(self.text); }
+                accepted => { root.accepted(self.text); }
+            }
+        }
+        if root.text != "": IconBtn { kind: "close"; size: 40px; tapped => { root.text = ""; root.edited(""); } }
+    }
+}
+
+component MenuItem inherits Rectangle {
+    in property <string> label;
+    callback tapped();
+    height: 46px;
+    background: area.has-hover ? Theme.bg : transparent;
+    Text { x: 16px; text: root.label; color: Theme.text; vertical-alignment: center; font-size: 14px; }
+    area := TouchArea { clicked => { root.tapped(); } }
+}
+
+component SeekBar inherits Rectangle {
+    in property <float> position;
+    in property <float> duration;
+    callback seek(float);
+    property <bool> dragging;
+    property <float> drag;
+    height: 24px;
+    Rectangle { x: 0; y: 10px; width: root.width; height: 4px; border-radius: 2px; background: Theme.surface; }
+    Rectangle {
+        x: 0;
+        y: 10px;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.accent;
+        width: root.width * (root.dragging ? root.drag : clamp(root.position / max(1, root.duration), 0, 1));
+    }
+    TouchArea {
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) {
+                root.dragging = true;
+                root.drag = clamp(self.mouse-x / self.width, 0, 1);
+            } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                if (root.dragging && e.kind == PointerEventKind.up) {
+                    root.seek(clamp(self.mouse-x / self.width, 0, 1) * root.duration);
+                }
+                root.dragging = false;
+            }
+        }
+        moved => {
+            if (root.dragging) {
+                root.drag = clamp(self.mouse-x / self.width, 0, 1);
+            }
+        }
+    }
+}
+
+component Card inherits Rectangle {
+    in property <Row> item;
+    callback tapped();
+    width: 140px;
+    VerticalLayout {
+        spacing: 4px;
+        Rectangle {
+            height: 140px;
+            border-radius: 6px;
+            background: Theme.surface;
+            clip: true;
+            Icon { visible: root.item.thumb.width == 0; kind: "note"; size: 32px; tint: Theme.muted; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+            Image { visible: root.item.thumb.width > 0; source: root.item.thumb; width: 100%; height: 100%; image-fit: ImageFit.cover; }
+        }
+        Text { text: root.item.title; color: Theme.text; font-size: 13px; font-weight: 700; overflow: elide; }
+        Text { text: root.item.detail; color: Theme.muted; font-size: 12px; overflow: elide; }
+    }
+    TouchArea { clicked => { root.tapped(); } }
+}
+
+component Shelf inherits VerticalLayout {
+    in property <string> title;
+    in property <[Row]> items;
+    callback pick(int);
+    spacing: 8px;
+    if root.items.length > 0: Text { text: root.title; color: Theme.text; font-size: 18px; font-weight: 700; }
+    if root.items.length > 0: Flickable {
+        height: 196px;
+        content-width: cards.preferred-width;
+        cards := HorizontalLayout {
+            spacing: 12px;
+            for it[i] in root.items: Card { item: it; tapped => { root.pick(i); } }
+        }
+    }
+}
+
+component TrackRow inherits Rectangle {
+    in property <Row> item;
+    in property <int> page;
+    in property <bool> listing;
+    in property <string> target;
+    callback pick();
+    callback act(int);
+    callback radio();
+    height: root.item.title == "" ? 92px : 64px;
+    if root.item.title != "": HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 4px;
+        spacing: 12px;
+        Rectangle {
+            width: 44px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    height: 44px;
+                    border-radius: 4px;
+                    background: Theme.surface;
+                    clip: true;
+                    Icon { visible: root.item.thumb.width == 0; kind: "note"; size: 18px; tint: Theme.muted; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                    Image { visible: root.item.thumb.width > 0; source: root.item.thumb; width: 100%; height: 100%; image-fit: ImageFit.cover; }
+                }
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            VerticalLayout {
+                alignment: center;
+                Text { text: root.item.title; color: Theme.text; overflow: elide; font-size: 15px; }
+                Text { text: root.item.detail; color: Theme.muted; overflow: elide; font-size: 12px; }
+            }
+            TouchArea { clicked => { root.pick(); } }
+        }
+        if root.item.fav && !root.listing: Rectangle { width: 20px; Icon { x: 0; y: (parent.height - 20px) / 2; kind: "heart"; filled: true; tint: Theme.accent; size: 20px; } }
+        if root.page != 0 || !root.listing: IconBtn { kind: "more"; tapped => { menu.show(); } }
+    }
+    menu := PopupWindow {
+        x: root.width - 250px;
+        y: 44px;
+        width: 240px;
+        Rectangle {
+            background: Theme.surface;
+            border-radius: 8px;
+            VerticalLayout {
+                if !root.listing && root.page != 6: MenuItem { label: root.item.fav ? "Hapus dari favorit" : "Tambah ke favorit"; tapped => { root.act(0); } }
+                if !root.listing && root.page != 6 && root.target != "": MenuItem { label: "Tambah ke " + root.target; tapped => { root.act(1); } }
+                if !root.listing && root.page != 1 && root.page != 6: MenuItem { label: "Putar berikutnya (antre)"; tapped => { root.act(2); } }
+                if !root.listing && root.page != 6: MenuItem { label: "Unduh"; tapped => { root.act(5); } }
+                if !root.listing && root.page != 6: MenuItem { label: "Mulai radio"; tapped => { root.radio(); } }
+                if root.page == 6: MenuItem { label: "Jeda / lanjutkan"; tapped => { root.act(4); } }
+                if root.page == 1 || root.page == 4 || root.page == 5 || root.page == 6: MenuItem {
+                    label: root.page == 6 ? "Hapus unduhan" : root.page == 4 ? "Hapus playlist" : "Hapus dari daftar";
+                    tapped => { root.act(3); }
+                }
+            }
+        }
+    }
+}
+
+export component App inherits Window {
+    title: "YTM Zero";
+    preferred-width: 420px;
+    preferred-height: 760px;
+    background: Theme.bg;
+    in property <[Row]> tracks;
+    in property <[string]> suggestions;
+    in property <string> status;
+    in property <string> now;
+    in property <string> now-title;
+    in property <string> now-artist;
+    in property <int> back;
+    in property <int> artist-back;
+    in property <string> artist-name;
+    in property <[Row]> shelf-recent;
+    in property <[Row]> shelf-fav;
+    in property <[Row]> shelf-lists;
+    in property <string> app-version;
+    in property <string> update-text;
+    in property <bool> update-available;
+    in-out property <int> country;
+    in-out property <string> qtext;
+    in property <bool> history-mode;
+    in property <float> position;
+    in property <float> duration;
+    in property <bool> playing;
+    in property <image> cover;
+    in property <int> page;
+    in property <string> target;
+    in property <string> modes;
+    in property <bool> listing;
+    in property <length> inset: 0px;
+    in property <[string]> lyrics;
+    in property <[int]> times;
+    in property <int> line;
+    in property <string> speed: "1x";
+    in property <string> sleep: "Tidur: mati";
+    in property <string> eq: "EQ: datar";
+    in property <bool> shuffle-on;
+    in property <string> repeat-label: "mati";
+    in-out property <int> kind;
+    in-out property <bool> offline;
+    in-out property <bool> hq: true;
+    in-out property <bool> settings-open;
+    in-out property <bool> player-open;
+    in-out property <bool> lyric-view;
+    in-out property <bool> queue-view;
+    in property <[Row]> queue-rows;
+    in property <int> queue-index: -1;
+    callback typed(string);
+    callback search(string);
+    callback pick(int);
+    callback toggle();
+    callback seek(float);
+    callback view(int);
+    callback act(int, int);
+    callback create(string);
+    callback next(bool);
+    callback prev();
+    callback shuffle();
+    callback repeat();
+    callback cycle-speed();
+    callback cycle-sleep();
+    callback cycle-eq();
+    callback cycle-kind();
+    callback explore(int);
+    callback forget(string);
+    callback play-all(bool);
+    callback shelf-pick(int, int);
+    callback list-pick(int);
+    callback radio(int);
+    callback radio-ready();
+    callback queue-open();
+    callback queue-jump(int);
+    callback queue-remove(int);
+    callback tick(int);
+    callback check-update();
+    callback apply-update();
+    callback cycle-country();
+    callback clear-history();
+    callback advanced(string);
+    callback progress(int);
+    callback done(bool, string);
+    property <int> ref0: page == 8 ? back : page;
+    property <int> ref: (ref0 == 12 || ref0 == 13) ? artist-back : ref0;
+    property <int> tab: settings-open ? 4 : ref == 11 ? 0 : (ref == 9 || ref == 10) ? 1 : ref == 6 ? 3 : ref == 0 ? -1 : 2;
+    pure function fmt(s: float) -> string {
+        return "" + Math.floor(s / 60) + ":" + (Math.mod(s, 60) < 10 ? "0" : "") + Math.floor(Math.mod(s, 60));
+    }
+    init => { Palette.color-scheme = ColorScheme.dark; }
+
+    VerticalLayout {
+        padding-top: root.inset;
+        // ---- isi ----
+        if root.settings-open: VerticalLayout {
+            vertical-stretch: 1;
+            padding: 16px;
+            spacing: 4px;
+            Text { text: "Setelan"; color: Theme.text; font-size: 24px; font-weight: 700; }
+            Rectangle { height: 12px; }
+            HorizontalLayout { height: 48px; Text { text: "Mode offline"; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                Switch { checked <=> root.offline; toggled => { root.view(root.page); } } }
+            HorizontalLayout { height: 48px; Text { text: "Unduhan hemat (kualitas lebih rendah)"; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                Switch { checked: !root.hq; toggled => { root.hq = !self.checked; } } }
+            HorizontalLayout { height: 48px; Text { text: "Tema terang"; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                Switch { checked <=> Theme.light; toggled => { Palette.color-scheme = Theme.light ? ColorScheme.light : ColorScheme.dark; } } }
+            Rectangle { height: 12px; }
+            Text { text: "YTM Zero · versi " + root.app-version; color: Theme.text; font-size: 15px; font-weight: 700; }
+            if root.update-text != "": Text { text: root.update-text; color: Theme.muted; font-size: 13px; wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 8px;
+                Chip { label: "Periksa pembaruan"; tapped => { root.check-update(); } }
+                if root.update-available: Chip { label: "Pasang pembaruan"; active: true; tapped => { root.apply-update(); } }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            Rectangle { vertical-stretch: 1; }
+        }
+        if !root.settings-open: VerticalLayout {
+            vertical-stretch: 1;
+            spacing: 8px;
+            if root.page == 11: HorizontalLayout {
+                padding: 16px;
+                padding-bottom: 4px;
+                Text { text: "Beranda"; color: Theme.text; font-size: 26px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; }
+                IconTap { kind: "search"; tapped => { root.view(0); } }
+                IconTap { kind: "settings"; tapped => { root.settings-open = true; } }
+            }
+            if root.page == 9 || root.page == 10: VerticalLayout {
+                padding: 16px;
+                padding-bottom: 4px;
+                spacing: 10px;
+                HorizontalLayout {
+                    Text { text: "Jelajahi"; color: Theme.text; font-size: 26px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; }
+                    IconTap { kind: "search"; tapped => { root.view(0); } }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Chip { label: "Tangga lagu"; active: root.page == 9; tapped => { root.explore(0); } }
+                    Chip { label: "Album baru"; active: root.page == 10; tapped => { root.explore(1); } }
+                    if root.page == 9: Chip { label: "Negara: " + ["Global", "Indonesia", "AS", "Jepang", "Korea", "Inggris", "India"][root.country]; tapped => { root.cycle-country(); } }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+            }
+            if root.page == 12 || root.page == 13: VerticalLayout {
+                padding: 12px;
+                spacing: 10px;
+                HorizontalLayout { IconBtn { kind: "left"; size: 46px; tapped => { root.view(root.artist-back); } } Rectangle { horizontal-stretch: 1; } }
+                Text { text: root.artist-name; color: Theme.text; font-size: 26px; font-weight: 700; wrap: word-wrap; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Chip { label: "Lagu populer"; active: root.page == 12; tapped => { root.view(12); } }
+                    Chip { label: "Album"; active: root.page == 13; tapped => { root.view(13); } }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+            }
+            if root.page == 11: ScrollView {
+                vertical-stretch: 1;
+                home := VerticalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-bottom: 16px;
+                    spacing: 16px;
+                    if root.shelf-recent.length > 0: Rectangle {
+                        height: 76px;
+                        border-radius: 10px;
+                        background: Theme.surface;
+                        HorizontalLayout {
+                            padding: 10px;
+                            spacing: 12px;
+                            Rectangle {
+                                width: 56px;
+                                border-radius: 6px;
+                                background: Theme.bg;
+                                clip: true;
+                                Icon { visible: root.shelf-recent[0].thumb.width == 0; kind: "note"; size: 19px; tint: Theme.muted; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                                Image { visible: root.shelf-recent[0].thumb.width > 0; source: root.shelf-recent[0].thumb; width: 100%; height: 100%; image-fit: ImageFit.cover; }
+                            }
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Text { text: "Lanjutkan"; color: Theme.accent; font-size: 11px; font-weight: 700; }
+                                    Text { text: root.shelf-recent[0].title; color: Theme.text; font-size: 15px; font-weight: 700; overflow: elide; }
+                                    Text { text: root.shelf-recent[0].detail; color: Theme.muted; font-size: 12px; overflow: elide; }
+                                }
+                            }
+                            IconBtn { kind: "play"; size: 52px; filled: true; tapped => { root.shelf-pick(0, 0); } }
+                        }
+                        TouchArea { clicked => { root.shelf-pick(0, 0); } }
+                    }
+                    Shelf { title: "Dengarkan lagi"; items: root.shelf-recent; pick(i) => { root.shelf-pick(0, i); } }
+                    Shelf { title: "Favorit"; items: root.shelf-fav; pick(i) => { root.shelf-pick(1, i); } }
+                    Shelf { title: "Playlist saya"; items: root.shelf-lists; pick(i) => { root.list-pick(i); } }
+                    if root.shelf-recent.length == 0 && root.shelf-fav.length == 0 && root.shelf-lists.length == 0: Text {
+                        text: "Belum ada lagu di sini.\nKetuk ikon cari, putar sesuatu, dan rak ini akan terisi.";
+                        color: Theme.muted;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            if root.page == 0: VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 4px;
+                    IconBtn { kind: "left"; size: 46px; tapped => { root.view(11); } }
+                    SearchBox {
+                        hint: "Cari " + ["lagu", "album", "artis", "playlist"][root.kind];
+                        text <=> root.qtext;
+                        edited(text) => { root.typed(text); }
+                        accepted(text) => { root.search(text); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    for name[i] in ["Lagu", "Album", "Artis", "Playlist"]: Chip { label: name; active: root.kind == i; tapped => { root.kind = i; } }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+                for s in root.suggestions: Rectangle {
+                    height: 44px;
+                    TouchArea { clicked => { root.qtext = s; root.search(s); } }
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        spacing: 12px;
+                        Rectangle { width: 24px; Icon { x: 0; y: 10px; kind: root.history-mode ? "history" : "search"; tint: Theme.muted; } }
+                        Text { text: s; color: Theme.text; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                        if root.history-mode: IconBtn { kind: "close"; size: 40px; tapped => { root.forget(s); } }
+                    }
+                }
+                if root.history-mode && root.suggestions.length > 0: Rectangle {
+                    height: 40px;
+                    Text { x: 8px; width: parent.width - 16px; height: parent.height; text: "Hapus semua riwayat"; color: Theme.muted; font-size: 13px; vertical-alignment: center; }
+                    TouchArea { clicked => { root.clear-history(); } }
+                }
+            }
+            if root.page >= 1 && root.page <= 5: VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+                HorizontalLayout {
+                    Text { text: "Pustaka"; color: Theme.text; font-size: 26px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; }
+                    IconTap { kind: "search"; tapped => { root.view(0); } }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    for name[i] in ["Favorit", "Antrean", "Riwayat", "Playlist"]: Chip {
+                        label: name;
+                        active: root.page == [2, 1, 3, 4][i] || (i == 3 && root.page == 5);
+                        tapped => { root.view([2, 1, 3, 4][i]); }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+                if root.page == 5: HorizontalLayout { Chip { label: "Semua playlist"; tapped => { root.view(4); } } Rectangle { horizontal-stretch: 1; } }
+                if root.page == 4: LineEdit {
+                    placeholder-text: "Nama playlist baru, lalu Enter";
+                    accepted(name) => { root.create(name); self.text = ""; }
+                }
+                if root.target != "": Text { text: "Menambah ke: " + root.target; color: Theme.muted; font-size: 12px; overflow: elide; }
+            }
+            if root.page == 6: HorizontalLayout { padding: 16px; padding-bottom: 4px; Text { text: "Unduhan"; color: Theme.text; font-size: 26px; font-weight: 700; } }
+            if root.page == 8: HorizontalLayout { padding-left: 12px; Chip { label: "Kembali"; tapped => { root.view(root.back); } } Rectangle { horizontal-stretch: 1; } }
+            if root.status != "": HorizontalLayout { padding-left: 16px; padding-right: 16px; Text { text: root.status; color: Theme.muted; wrap: word-wrap; font-size: 12px; } }
+            if root.page != 11: ListView {
+                vertical-stretch: 1;
+                for row[i] in root.tracks: TrackRow {
+                    item: row;
+                    page: root.page;
+                    listing: root.listing;
+                    target: root.target;
+                    pick => { root.pick(i); }
+                    act(a) => { root.act(i, a); }
+                    radio => { root.radio(i); }
+                }
+            }
+        }
+        // ---- mini-player ----
+        if root.now != "": Rectangle {
+            height: 64px;
+            background: Theme.surface;
+            Rectangle { x: 0; y: 0; width: root.width; height: 2px; background: Theme.bg; }
+            Rectangle {
+                x: 0;
+                y: 0;
+                height: 2px;
+                background: Theme.accent;
+                width: root.width * clamp(root.position / max(1, root.duration), 0, 1);
+            }
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-top: 4px;
+                spacing: 12px;
+                Rectangle {
+                    width: 44px;
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            height: 44px;
+                            border-radius: 4px;
+                            background: Theme.bg;
+                            clip: true;
+                            Icon { visible: root.cover.width == 0; kind: "note"; size: 18px; tint: Theme.muted; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                            Image { visible: root.cover.width > 0; source: root.cover; width: 100%; height: 100%; image-fit: ImageFit.cover; }
+                        }
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    VerticalLayout {
+                        alignment: center;
+                        Text { text: root.now-title; color: Theme.text; overflow: elide; font-size: 14px; font-weight: 700; }
+                        Text { text: root.now-artist; color: Theme.muted; overflow: elide; font-size: 12px; }
+                    }
+                    TouchArea { clicked => { root.player-open = true; } }
+                }
+                IconBtn { kind: root.playing ? "pause" : "play"; size: 48px; tapped => { root.toggle(); } }
+                IconBtn { kind: "next"; size: 48px; tapped => { root.next(false); } }
+            }
+        }
+        // ---- navigasi bawah ----
+        Rectangle {
+            height: 62px;
+            background: Theme.bg;
+            Rectangle { x: 0; y: 0; width: root.width; height: 1px; background: Theme.surface; }
+            HorizontalLayout {
+                for name[i] in ["Beranda", "Jelajahi", "Pustaka", "Unduhan"]: Rectangle {
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 3px;
+                        HorizontalLayout {
+                            alignment: center;
+                            Icon {
+                                kind: ["home", "explore", "library", "download"][i];
+                                tint: root.tab == i ? Theme.text : Theme.muted;
+                                filled: i == 0 && root.tab == 0;
+                            }
+                        }
+                        Text { text: name; color: root.tab == i ? Theme.text : Theme.muted; font-size: 11px; font-weight: root.tab == i ? 700 : 400; horizontal-alignment: center; }
+                    }
+                    TouchArea {
+                        clicked => {
+                            root.settings-open = false;
+                            if (i == 0) { root.view(11); }
+                            if (i == 1) { root.explore(0); }
+                            if (i == 2) { root.view(2); }
+                            if (i == 3) { root.view(6); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- tombol mengambang: putar semua / acak ----
+    if (root.page == 2 || root.page == 5 || root.page == 8 || root.page == 12) && root.tracks.length > 1 && !root.settings-open && !root.player-open: Rectangle {
+        width: 120px;
+        height: 56px;
+        x: root.width - self.width - 16px;
+        y: root.height - 62px - (root.now != "" ? 64px : 0px) - self.height - 16px;
+        Rectangle {
+            x: 0;
+            y: 4px;
+            width: 48px;
+            height: 48px;
+            border-radius: 24px;
+            background: Theme.surface;
+            Icon { x: 12px; y: 12px; kind: "shuffle"; size: 24px; tint: Theme.text; }
+            TouchArea { clicked => { root.play-all(true); } }
+        }
+        Rectangle {
+            x: 64px;
+            y: 0;
+            width: 56px;
+            height: 56px;
+            border-radius: 28px;
+            background: Theme.accent;
+            Icon { x: 16px; y: 16px; kind: "play"; size: 24px; tint: #ffffff; }
+            TouchArea { clicked => { root.play-all(false); } }
+        }
+    }
+
+    // ---- layar pemutar penuh ----
+    if root.player-open: Rectangle {
+        background: Theme.bg;
+        // Menahan sentuhan agar tidak tembus ke daftar di bawahnya.
+        TouchArea { }
+        VerticalLayout {
+            padding: 16px;
+            padding-top: root.inset + 8px;
+            spacing: 10px;
+            HorizontalLayout {
+                IconBtn { kind: "down"; tapped => { root.player-open = false; } }
+                Rectangle { horizontal-stretch: 1; }
+                Chip { label: "Lirik"; active: root.lyric-view; tapped => { root.lyric-view = !root.lyric-view; root.queue-view = false; } }
+                Rectangle { width: 8px; }
+                Chip { label: "Antrean"; active: root.queue-view; tapped => { root.queue-view = !root.queue-view; root.lyric-view = false; if (root.queue-view) { root.queue-open(); } } }
+            }
+            if !root.lyric-view && !root.queue-view: Rectangle {
+                vertical-stretch: 1;
+                Rectangle {
+                    width: min(parent.width, parent.height);
+                    height: self.width;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    background: Theme.surface;
+                    border-radius: 8px;
+                    clip: true;
+                    Icon { visible: root.cover.width == 0; kind: "note"; size: 72px; tint: Theme.muted; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                    Image { visible: root.cover.width > 0; source: root.cover; width: 100%; height: 100%; image-fit: ImageFit.cover; }
+                }
+            }
+            if root.queue-view: ListView {
+                vertical-stretch: 1;
+                content-y: -max(0, root.queue-index - 1) * 56px;
+                for q[i] in root.queue-rows: Rectangle {
+                    height: 56px;
+                    background: i == root.queue-index ? Theme.surface : transparent;
+                    border-radius: 8px;
+                    TouchArea { clicked => { root.queue-jump(i); } }
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        spacing: 10px;
+                        Rectangle {
+                            width: 32px;
+                            Icon { x: 4px; y: (parent.height - 24px) / 2; kind: i == root.queue-index ? "play" : "note"; tint: i == root.queue-index ? Theme.accent : Theme.muted; }
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            VerticalLayout {
+                                alignment: center;
+                                Text { text: q.title; color: i == root.queue-index ? Theme.accent : Theme.text; overflow: elide; font-size: 15px; }
+                                Text { text: q.detail; color: Theme.muted; overflow: elide; font-size: 12px; }
+                            }
+                        }
+                        IconBtn { kind: "close"; size: 44px; tapped => { root.queue-remove(i); } }
+                    }
+                }
+            }
+            if root.lyric-view: ListView {
+                vertical-stretch: 1;
+                content-y: min(0px, self.height / 2 - root.line * 30px);
+                for text[i] in root.lyrics: Text {
+                    height: 30px;
+                    text: text;
+                    overflow: elide;
+                    horizontal-alignment: center;
+                    color: Theme.text;
+                    font-size: 16px;
+                    font-weight: root.times[i] >= 0 && i == root.line ? 700 : 400;
+                    opacity: root.times[i] < 0 || i == root.line ? 1 : 0.5;
+                }
+            }
+            Text { text: root.now-title; color: Theme.text; font-size: 22px; font-weight: 700; wrap: word-wrap; }
+            Text { text: root.now-artist; color: Theme.muted; font-size: 15px; overflow: elide; }
+            Rectangle { height: 4px; }
+            if root.status != "": Text { text: root.status; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+            SeekBar { position: root.position; duration: root.duration; seek(v) => { root.seek(v); } }
+            HorizontalLayout {
+                Text { text: root.fmt(root.position); color: Theme.muted; font-size: 12px; }
+                Rectangle { horizontal-stretch: 1; }
+                Text { text: root.fmt(root.duration); color: Theme.muted; font-size: 12px; }
+            }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 8px;
+                Chip { label: "Acak"; active: root.shuffle-on; tapped => { root.shuffle(); } }
+                IconBtn { kind: "prev"; size: 52px; tapped => { root.prev(); } }
+                IconBtn { kind: root.playing ? "pause" : "play"; size: 64px; filled: true; tapped => { root.toggle(); } }
+                IconBtn { kind: "next"; size: 52px; tapped => { root.next(false); } }
+                Chip { label: root.repeat-label == "mati" ? "Ulang" : root.repeat-label == "satu" ? "Ulang 1" : "Ulang ∞"; active: root.repeat-label != "mati"; tapped => { root.repeat(); } }
+            }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 8px;
+                Chip { label: "Kecepatan " + root.speed; tapped => { root.cycle-speed(); } }
+                Chip { label: root.eq; tapped => { root.cycle-eq(); } }
+                Chip { label: root.sleep; tapped => { root.cycle-sleep(); } }
+            }
+        }
+    }
+}

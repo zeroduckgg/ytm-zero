@@ -1,0 +1,25 @@
+# Dijalankan saat tag versi dibuat (mis. v0.2.1): membangun ytm-zero.exe dan
+# melampirkannya ke Release. APK diunggah manual sebagai ytm-zero.apk.
+name: Rilis
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      # Versi di dalam aplikasi mengikuti nama tag (v0.2.1 -> 0.2.1), supaya tidak menawarkan pembaruan terus-menerus.
+      - name: Samakan versi dengan tag
+        shell: pwsh
+        run: |
+          $v = "$env:GITHUB_REF_NAME".TrimStart('v')
+          (Get-Content Cargo.toml) -replace '^version = ".*"', "version = `"$v`"" | Set-Content Cargo.toml
+      - run: cargo build --release -p ytm-desktop
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: target/release/ytm-zero.exe
+          body_path: RELEASE_NOTES.md

@@ -1,0 +1,11 @@
+# Hasil build dan alat yang diunduh script
+target/
+tools/
+build.log
+crash.txt
+*.apk
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/jniLibs/
+android/local.properties

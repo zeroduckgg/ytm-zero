@@ -1,0 +1,17 @@
+[package]
+name = "ytm-desktop"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "ytm-zero"
+path = "src/main.rs"
+
+[dependencies]
+ytm-ui = { path = "../../crates/ui" }
+ytm-update = { path = "../../crates/update" }
+slint = "1.18"
+
+[target.'cfg(windows)'.dependencies]
+tray-icon = "0.21"
+global-hotkey = "0.7"
