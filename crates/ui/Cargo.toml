@@ -1,0 +1,25 @@
+[package]
+name = "ytm-ui"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ytm-core.workspace = true
+ytm-source = { path = "../source" }
+ytm-db = { path = "../db" }
+slint = "1.18"
+tokio.workspace = true
+ureq = "3"
+ytm-player = { path = "../player" }
+ytm-download = { path = "../download" }
+ytm-update = { path = "../update" }
+
+[target.'cfg(target_os = "android")'.dependencies]
+slint = { version = "1.18", features = ["backend-android-activity-06"] }
+ytm-bridge = { path = "../bridge" }
+
+[build-dependencies]
+slint-build = "1.18"
+
+[lib]
+crate-type = ["lib", "cdylib"]

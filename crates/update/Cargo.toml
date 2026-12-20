@@ -1,0 +1,10 @@
+[package]
+name = "ytm-update"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ytm-core.workspace = true
+serde_json = "1"
+sha2 = "0.10"
+ureq = "3"

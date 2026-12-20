@@ -1,0 +1,18 @@
+[package]
+name = "ytm-player"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ytm-core.workspace = true
+ureq = "3"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+rodio = { version = "0.21", default-features = false, features = ["playback", "symphonia-aac", "symphonia-isomp4"] }
+
+[dev-dependencies]
+tokio.workspace = true
+ytm-source = { path = "../source" }
+
+[target.'cfg(target_os = "android")'.dependencies]
+ytm-bridge = { path = "../bridge" }
